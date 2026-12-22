@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cash Pro — إدارة المال والكريدي والفواتير</title>
+  <style>
+    :root {
+      --bg: #0f0a1f;
+      --surface: #181130;
+      --surface-2: #221842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8f7ff;
+      --muted: #b5afd1;
+      --purple: #7c3aed;
+      --purple-2: #5b21b6;
+      --gold: #f5b727;
+      --gold-2: #d9930c;
+      --green: #16a34a;
+      --red: #dc2626;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #2b165e 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 999;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #splash.hide { opacity: 0; visibility: hidden; }
+
+    @keyframes floatEmoji {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.08); }
+    }
+    .anim-emoji { display: inline-block; animation: floatEmoji 2.2s ease-in-out infinite; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(15, 10, 31, 0.84);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.3px; }
+    .brand-title span { color: var(--gold); }
+    .brand-sub { font-size: 0.75rem; color: var(--muted); }
+
+    .header-actions { display: flex; gap: 8px; }
+
+    .container { max-width: 1020px; margin: 0 auto; padding: 18px 16px; }
+    .tab-panel { display: none; animation: fadeIn 0.25s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    button {
+      font-family: inherit;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, var(--purple), var(--purple-2)); color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #19122b; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(220, 38, 38, 0.18); color: #fca5a5; border: 1px solid rgba(220, 38, 38, 0.4); }
+    .btn-success { background: rgba(22, 163, 74, 0.2); color: #86efac; border: 1px solid rgba(22, 163, 74, 0.45); }
+
+    input, select, textarea {
+      width: 100%;
+      font-family: inherit;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .kpi-val { font-size: 1.5rem; font-weight: 800; margin-top: 8px; }
+    .text-green { color: #4ade80; }
+    .text-red { color: #f87171; }
+    .text-gold { color: var(--gold); }
+
+    .progress-wrap { background: rgba(255,255,255,0.08); border-radius: 999px; height: 10px; overflow: hidden; margin-top: 8px; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--purple), var(--gold)); transition: width 0.35s ease; }
+
+    .row-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+    .row-meta { font-size: 0.78rem; color: var(--muted); }
+    .flex-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(18, 12, 38, 0.94);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px;
+      gap: 4px;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.76rem;
+    }
+    .nav-btn.active { background: var(--surface-2); color: var(--gold); }
+
+    .invoice-sheet {
+      background: #ffffff;
+      color: #151226;
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid #e5e7eb;
+    }
+    .invoice-sheet.theme-classic .inv-banner { border-bottom: 3px solid #151226; padding-bottom: 14px; }
+    .invoice-sheet.theme-modern .inv-banner {
+      background: linear-gradient(135deg, #2b165e, #160f29);
+      color: #fff;
+      padding: 18px;
+      border-radius: 12px;
+    }
+    .inv-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.9rem; }
+    .inv-table th, .inv-table td { border-bottom: 1px solid #e5e7eb; padding: 10px 8px; text-align: right; }
+    .inv-table th { background: #f5f3ff; color: #3b0764; }
+    .inv-footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; align-items: end; }
+    .qr-box {
+      width: 78px; height: 78px; border: 2px dashed #6d28d9; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 0.72rem; color: #4c1d95; text-align: center;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, nav.bottom-nav, .no-print { display: none !important; }
+      .container { max-width: 100%; padding: 0; }
+      .invoice-sheet { box-shadow: none; border: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="splash">
+    <svg width="78" height="78" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill="#221842" />
+      <path d="M34 14c11 0 18 6 18 14 0 5-3 9-8 11l-5-7c3-1 5-3 5-5 0-3-4-5-10-5H22v-8h12z" fill="#f5b727" />
+      <path d="M30 50c-11 0-18-6-18-14 0-5 3-9 8-11l5 7c-3 1-5 3-5 5 0 3 4 5 10 5h12v8H30z" fill="#7c3aed" />
+      <path d="M21 41l9-9 5 5 11-13" stroke="#f5b727" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+    </svg>
+    <div style="font-size:1.4rem;font-weight:800;">Cash <span style="color:#f5b727;">Pro</span></div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#221842" />
+        <path d="M34 14c11 0 18 6 18 14 0 5-3 9-8 11l-5-7c3-1 5-3 5-5 0-3-4-5-10-5H22v-8h12z" fill="#f5b727" />
+        <path d="M30 50c-11 0-18-6-18-14 0-5 3-9 8-11l5 7c-3 1-5 3-5 5 0 3 4 5 10 5h12v8H30z" fill="#7c3aed" />
+        <path d="M21 41l9-9 5 5 11-13" stroke="#f5b727" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+      </svg>
+      <div>
+        <div class="brand-title">Cash <span>Pro</span></div>
+        <div class="brand-sub">إدارة المال • الكريدي • الفواتير</div>
+      </div>
+    </div>
+    <div class="header-actions no-print">
+      <button class="btn-ghost" onclick="exportCSV()">📊 CSV</button>
+      <button class="btn-gold" onclick="switchTab('invoices')">🧾 فاتورة</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="grid-4">
+        <div class="card">
+          <div class="kpi-label">الرصيد الإجمالي <span class="anim-emoji">💰</span></div>
+          <div class="kpi-val text-gold" id="kpi-balance">0.00 MAD</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">المداخيل <span class="anim-emoji">📈</span></div>
+          <div class="kpi-val text-green" id="kpi-income">0.00 MAD</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">المصاريف <span class="anim-emoji">📉</span></div>
+          <div class="kpi-val text-red" id="kpi-expense">0.00 MAD</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">كريدي لي (كتسال) <span class="anim-emoji">🤝</span></div>
+          <div class="kpi-val" id="kpi-credit">0.00 MAD</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong>🎯 الميزانية الشهرية</strong>
+            <div class="row-meta" id="budget-text">0 / 5000 MAD</div>
+          </div>
+          <div class="flex-gap" style="width:220px;">
+            <input type="number" id="budget-input" placeholder="تحديد الميزانية" min="100" />
+            <button class="btn-primary" onclick="saveBudget()">حفظ</button>
+          </div>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="budget-bar" style="width:0%"></div></div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <strong>⚡ آخر العمليات</strong>
+        <div id="recent-tx"></div>
+      </div>
+    </section>
+
+    <section id="tab-tx" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <strong>➕ إضافة عملية جديدة</strong>
+          <div style="margin-top:12px;display:grid;gap:10px;">
+            <div>
+              <label>النوع</label>
+              <select id="tx-type">
+                <option value="income">💚 مدخول</option>
+                <option value="expense">❤️ مصروف</option>
+              </select>
+            </div>
+            <div>
+              <label>الفئة</label>
+              <select id="tx-cat">
+                <option value="🛍️ مبيعات">🛍️ مبيعات</option>
+                <option value="💼 راتب / خدمة">💼 راتب / خدمة</option>
+                <option value="🍔 أكل">🍔 أكل</option>
+                <option value="🚕 نقل">🚕 نقل</option>
+                <option value="🧾 فواتير">🧾 فواتير</option>
+                <option value="📦 مخزون">📦 مخزون</option>
+              </select>
+            </div>
+            <div>
+              <label>المبلغ (MAD)</label>
+              <input type="number" id="tx-amount" step="0.01" placeholder="مثلاً: 250" />
+            </div>
+            <div>
+              <label>ملاحظة</label>
+              <input type="text" id="tx-note" placeholder="وصف مختصر..." />
+            </div>
+            <button class="btn-gold" onclick="addTx()">💾 تسجيل العملية</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="flex-gap" style="justify-content:space-between;">
+            <strong>📜 سجل العمليات</strong>
+            <div class="flex-gap">
+              <select id="tx-filter" onchange="renderAll()" style="width:auto;">
+                <option value="all">الكل</option>
+                <option value="income">مداخيل</option>
+                <option value="expense">مصاريف</option>
+              </select>
+              <input type="search" id="tx-search" oninput="renderAll()" placeholder="بحث..." style="width:140px;" />
+            </div>
+          </div>
+          <div id="tx-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-credits" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <strong>🤝 إضافة كريدي / دين</strong>
+          <div style="margin-top:12px;display:grid;gap:10px;">
+            <div>
+              <label>النوع</label>
+              <select id="cr-dir">
+                <option value="owed_to_me">كريدي لي (كتسال للناس)</option>
+                <option value="owed_by_me">كريدي عليا (كيسالوك)</option>
+              </select>
+            </div>
+            <div>
+              <label>اسم الشخص / الزبون</label>
+              <input type="text" id="cr-person" placeholder="مثلاً: ياسين" />
+            </div>
+            <div>
+              <label>رقم الهاتف (WhatsApp بدون + أو بصيغة دولية)</label>
+              <input type="tel" id="cr-phone" placeholder="212600000000" />
+            </div>
+            <div>
+              <label>المبلغ الإجمالي (MAD)</label>
+              <input type="number" id="cr-total" step="0.01" placeholder="1200" />
+            </div>
+            <button class="btn-primary" onclick="addCredit()">➕ حفظ الكريدي</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>📋 قائمة الكريدي</strong>
+          <div id="credits-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-invoices" class="tab-panel">
+      <div class="card no-print" style="margin-bottom:14px;">
+        <div class="flex-gap" style="justify-content:space-between;">
+          <strong>🧾 إعداد الفاتورة (Facture)</strong>
+          <div class="flex-gap">
+            <select id="inv-theme" onchange="renderInvoice()" style="width:auto;">
+              <option value="theme-modern">عصري Cash Pro</option>
+              <option value="theme-classic">كلاسيك احترافي</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+              <input type="checkbox" id="inv-tva" onchange="renderInvoice()" style="width:auto;" />
+              TVA 20%
+            </label>
+            <button class="btn-ghost" onclick="window.print()">🖨️ طباعة / PDF</button>
+            <button class="btn-success" onclick="sendInvoiceWhatsApp()">📲 واتساب</button>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label>اسم الشركة / النشاط</label>
+            <input type="text" id="inv-company" value="Cash Pro Services" oninput="renderInvoice()" />
+          </div>
+          <div>
+            <label>اسم الزبون</label>
+            <input type="text" id="inv-client" value="زبون محترم" oninput="renderInvoice()" />
+          </div>
+          <div>
+            <label>المنتج / الخدمة</label>
+            <input type="text" id="inv-item" value="خدمة مهنية" oninput="renderInvoice()" />
+          </div>
+          <div class="flex-gap">
+            <div style="flex:1;">
+              <label>الكمية</label>
+              <input type="number" id="inv-qty" value="1" min="1" oninput="renderInvoice()" />
+            </div>
+            <div style="flex:1;">
+              <label>الثمن (MAD)</label>
+              <input type="number" id="inv-price" value="500" min="0" oninput="renderInvoice()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="invoice-sheet" class="invoice-sheet theme-modern">
+        <div class="inv-banner" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <svg width="42" height="42" viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" rx="14" fill="#f5b727" />
+              <path d="M20 42l10-10 5 5 11-13" stroke="#160f29" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </svg>
+            <div>
+              <div id="inv-out-company" style="font-size:1.2rem;font-weight:800;">Cash Pro Services</div>
+              <div style="font-size:0.8rem;opacity:0.85;">FACTURE / فاتورة رسمية</div>
+            </div>
+          </div>
+          <div style="text-align:left;font-size:0.85rem;">
+            <div>الزبون: <strong id="inv-out-client">زبون محترم</strong></div>
+            <div>التاريخ: <span id="inv-out-date"></span></div>
+          </div>
+        </div>
+
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th>البيان</th>
+              <th>الكمية</th>
+              <th>الثمن (MAD)</th>
+              <th>المجموع (MAD)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td id="inv-out-item">خدمة مهنية</td>
+              <td id="inv-out-qty">1</td>
+              <td id="inv-out-price">500.00</td>
+              <td id="inv-out-ht">500.00</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="inv-footer-grid">
+          <div class="flex-gap">
+            <div class="qr-box">QR<br/>Verify</div>
+            <div style="font-size:0.8rem;color:#4b5563;">
+              <div>التوقيع والطابع (Cachet)</div>
+              <div style="margin-top:14px;border-top:1px solid #9ca3af;width:120px;"></div>
+            </div>
+          </div>
+          <div style="text-align:left;font-size:0.95rem;line-height:1.8;">
+            <div>المجموع (HT): <strong id="inv-sum-ht">500.00 MAD</strong></div>
+            <div>الضريبة (TVA): <strong id="inv-sum-tva">0.00 MAD</strong></div>
+            <div style="font-size:1.15rem;color:#5b21b6;">الإجمالي (TTC): <strong id="inv-sum-ttc">500.00 MAD</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav no-print">
+    <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">🏠<span>الرئيسية</span></button>
+    <button class="nav-btn" data-tab="tx" onclick="switchTab('tx')">💳<span>السجل</span></button>
+    <button class="nav-btn" data-tab="credits" onclick="switchTab('credits')">🤝<span>الكريدي</span></button>
+    <button class="nav-btn" data-tab="invoices" onclick="switchTab('invoices')">🧾<span>الفواتير</span></button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'cash_pro_state_v1';
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      budget: 5000,
+      tx: [
+        { id: 1, type: 'income', cat: '🛍️ مبيعات', amount: 1800, note: 'مبيعات اليوم', date: new Date().toLocaleDateString('ar-MA') },
+        { id: 2, type: 'expense', cat: '🧾 فواتير', amount: 420, note: 'إنترنت وكهرباء', date: new Date().toLocaleDateString('ar-MA') }
+      ],
+      credits: [
+        { id: 1, dir: 'owed_to_me', person: 'أمين', phone: '', total: 900, paid: 300 }
+      ]
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmt(n) {
+      return Number(n || 0).toFixed(2) + ' MAD';
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelector(`.nav-btn[data-tab="${tab}"]`).classList.add('active');
+      if (tab === 'invoices') renderInvoice();
+    }
+
+    function saveBudget() {
+      const val = Number(document.getElementById('budget-input').value);
+      if (val > 0) {
+        state.budget = val;
+        saveState();
+        renderAll();
+      }
+    }
+
+    function addTx() {
+      const type = document.getElementById('tx-type').value;
+      const cat = document.getElementById('tx-cat').value;
+      const amount = Number(document.getElementById('tx-amount').value);
+      const note = document.getElementById('tx-note').value.trim() || cat;
+      if (!amount || amount <= 0) return;
+
+      state.tx.unshift({
+        id: Date.now(),
+        type, cat, amount, note,
+        date: new Date().toLocaleDateString('ar-MA')
+      });
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-note').value = '';
+      saveState();
+      renderAll();
+    }
+
+    function deleteTx(id) {
+      state.tx = state.tx.filter(t => t.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function addCredit() {
+      const dir = document.getElementById('cr-dir').value;
+      const person = document.getElementById('cr-person').value.trim();
+      const phone = document.getElementById('cr-phone').value.replace(/\D/g, '');
+      const total = Number(document.getElementById('cr-total').value);
+      if (!person || !total || total <= 0) return;
+
+      state.credits.unshift({ id: Date.now(), dir, person, phone, total, paid: 0 });
+      document.getElementById('cr-person').value = '';
+      document.getElementById('cr-phone').value = '';
+      document.getElementById('cr-total').value = '';
+      saveState();
+      renderAll();
+    }
+
+    function payCredit(id, amount) {
+      const c = state.credits.find(x => x.id === id);
+      if (!c) return;
+      c.paid = Math.min(c.total, c.paid + amount);
+      saveState();
+      renderAll();
+    }
+
+    function remindWhatsApp(c) {
+      const rest = (c.total - c.paid).toFixed(2);
+      const msg = encodeURIComponent(`مرحبا ${c.person}، تذكير ودي بخصوص الكريدي المتبقي: ${rest} MAD عبر Cash Pro.`);
+      const url = c.phone ? `https://wa.me/${c.phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+      window.open(url, '_blank');
+    }
+
+    function renderInvoice() {
+      const theme = document.getElementById('inv-theme').value;
+      const tvaOn = document.getElementById('inv-tva').checked;
+      const company = document.getElementById('inv-company').value || 'Cash Pro';
+      const client = document.getElementById('inv-client').value || 'زبون';
+      const item = document.getElementById('inv-item').value || 'خدمة';
+      const qty = Math.max(1, Number(document.getElementById('inv-qty').value) || 1);
+      const price = Math.max(0, Number(document.getElementById('inv-price').value) || 0);
+
+      const ht = qty * price;
+      const tva = tvaOn ? ht * 0.2 : 0;
+      const ttc = ht + tva;
+
+      const sheet = document.getElementById('invoice-sheet');
+      sheet.className = 'invoice-sheet ' + theme;
+
+      document.getElementById('inv-out-company').textContent = company;
+      document.getElementById('inv-out-client').textContent = client;
+      document.getElementById('inv-out-date').textContent = new Date().toLocaleDateString('ar-MA');
+      document.getElementById('inv-out-item').textContent = item;
+      document.getElementById('inv-out-qty').textContent = qty;
+      document.getElementById('inv-out-price').textContent = price.toFixed(2);
+      document.getElementById('inv-out-ht').textContent = ht.toFixed(2);
+      document.getElementById('inv-sum-ht').textContent = fmt(ht);
+      document.getElementById('inv-sum-tva').textContent = fmt(tva);
+      document.getElementById('inv-sum-ttc').textContent = fmt(ttc);
+    }
+
+    function sendInvoiceWhatsApp() {
+      const company = document.getElementById('inv-company').value || 'Cash Pro';
+      const client = document.getElementById('inv-client').value || 'زبون';
+      const total = document.getElementById('inv-sum-ttc').textContent;
+      const msg = encodeURIComponent(`فاتورة من ${company} إلى ${client} — المجموع: ${total}`);
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function exportCSV() {
+      const rows = [['النوع', 'الفئة', 'المبلغ', 'الملاحظة', 'التاريخ']];
+      state.tx.forEach(t => rows.push([t.type, t.cat, t.amount, t.note, t.date]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'cash_pro_transactions.csv';
+      a.click();
+    }
+
+    function renderAll() {
+      const income = state.tx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = state.tx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const creditToMe = state.credits.filter(c => c.dir === 'owed_to_me').reduce((s, c) => s + (c.total - c.paid), 0);
+
+      document.getElementById('kpi-balance').textContent = fmt(income - expense);
+      document.getElementById('kpi-income').textContent = fmt(income);
+      document.getElementById('kpi-expense').textContent = fmt(expense);
+      document.getElementById('kpi-credit').textContent = fmt(creditToMe);
+
+      const pct = Math.min(100, (expense / Math.max(1, state.budget)) * 100);
+      document.getElementById('budget-bar').style.width = pct + '%';
+      document.getElementById('budget-text').textContent = `${expense.toFixed(0)} / ${state.budget} MAD`;
+
+      const recentEl = document.getElementById('recent-tx');
+      recentEl.innerHTML = state.tx.slice(0, 4).map(t => `
+        <div class="row-item">
+          <div><strong>${t.note}</strong><div class="row-meta">${t.cat} • ${t.date}</div></div>
+          <strong class="${t.type === 'income' ? 'text-green' : 'text-red'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</strong>
+        </div>
+      `).join('') || '<div class="row-meta" style="margin-top:10px;">لا توجد عمليات بعد.</div>';
+
+      const filter = document.getElementById('tx-filter').value;
+      const q = (document.getElementById('tx-search').value || '').toLowerCase();
+      const filtered = state.tx.filter(t =>
+        (filter === 'all' || t.type === filter) &&
+        (!q || t.note.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q))
+      );
+
+      document.getElementById('tx-list').innerHTML = filtered.map(t => `
+        <div class="row-item">
+          <div>
+            <strong>${t.note}</strong>
+            <div class="row-meta">${t.cat} • ${t.date}</div>
+          </div>
+          <div class="flex-gap">
+            <strong class="${t.type === 'income' ? 'text-green' : 'text-red'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</strong>
+            <button class="btn-danger" onclick="deleteTx(${t.id})">🗑️</button>
+          </div>
+        </div>
+      `).join('') || '<div class="row-meta" style="margin-top:10px;">لا توجد نتائج.</div>';
+
+      document.getElementById('credits-list').innerHTML = state.credits.map(c => {
+        const rest = c.total - c.paid;
+        const p = Math.min(100, (c.paid / Math.max(1, c.total)) * 100);
+        return `
+          <div class="row-item" style="flex-direction:column;align-items:stretch;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <strong>${c.person}</strong>
+                <div class="row-meta">${c.dir === 'owed_to_me' ? 'كريدي لي' : 'كريدي عليا'} • المتبقي: <strong>${fmt(rest)}</strong></div>
+              </div>
+              <div class="flex-gap">
+                <button class="btn-success" onclick="payCredit(${c.id}, ${rest})">تسديد</button>
+                <button class="btn-ghost" onclick='remindWhatsApp(${JSON.stringify(c)})'>📲</button>
+              </div>
+            </div>
+            <div class="progress-wrap"><div class="progress-bar" style="width:${p}%"></div></div>
+          </div>
+        `;
+      }).join('') || '<div class="row-meta" style="margin-top:10px;">لا يوجد كريدي مسجل.</div>';
+    }
+
+    window.addEventListener('load', () => {
+      renderAll();
+      renderInvoice();
+      setTimeout(() => document.getElementById('splash').classList.add('hide'), 650);
+    });
+  </script>
+</body>
+</html>
